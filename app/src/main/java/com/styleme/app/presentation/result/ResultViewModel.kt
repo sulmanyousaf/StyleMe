@@ -43,12 +43,12 @@ class ResultViewModel @Inject constructor(
             val progressJob = launch {
                 kotlinx.coroutines.delay(8000)
                 _state.value = _state.value.copy(loadingMessage = "CatVTON AI is generating your look...")
-                kotlinx.coroutines.delay(15000)
+                kotlinx.coroutines.delay(20000)
                 _state.value = _state.value.copy(loadingMessage = "Almost there, processing on GPU...")
-                kotlinx.coroutines.delay(20000)
-                _state.value = _state.value.copy(loadingMessage = "Trying IDM-VTON as backup...")
-                kotlinx.coroutines.delay(20000)
+                kotlinx.coroutines.delay(30000)
                 _state.value = _state.value.copy(loadingMessage = "Trying CatVTON (HF Space) as backup...")
+                kotlinx.coroutines.delay(30000)
+                _state.value = _state.value.copy(loadingMessage = "Waiting for HF Space response (cold start can take 2-3 min)...")
             }
 
             val request = TryOnRequest(

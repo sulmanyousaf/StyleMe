@@ -38,9 +38,8 @@ class TryOnRepositoryImpl @Inject constructor(
 ) : TryOnRepository {
 
     companion object {
-        private const val TIMEOUT_SECONDS = 90L
+        private const val TIMEOUT_SECONDS = 240L // 4 min - ZeroGPU cold start can take 2-3 min
         private const val CATVTON_URL = "https://zhengchong-catvton.hf.space"
-        private const val IDMVTON_URL = "https://yisol-idm-vton.hf.space"
     }
 
     private val apiClient = OkHttpClient.Builder()
@@ -78,15 +77,11 @@ class TryOnRepositoryImpl @Inject constructor(
                 if (colabResult != null && colabResult.isSuccess) return@withContext colabResult
             }
 
-            // 2. Try CatVTON HF Space
+            // 2. Try CatVTON HF Space (ZeroGPU - may take 2-3 min on cold start)
             val catResult = tryWithTimeout("CatVTON") { tryHfSpace(CATVTON_URL, "submit_function", request, useEditorData = true) }
             if (catResult != null && catResult.isSuccess) return@withContext catResult
 
-            // 3. Try IDM-VTON HF Space
-            val idmResult = tryWithTimeout("IDM-VTON") { tryHfSpace(IDMVTON_URL, "tryon", request, useEditorData = false) }
-            if (idmResult != null && idmResult.isSuccess) return@withContext idmResult
-
-            Result.failure(Exception("All AI services unavailable. Please check your Colab connection or try again later."))
+            Result.failure(Exception("AI services unavailable. Check Colab connection or try again later."))
         }
     }
 
@@ -113,7 +108,7 @@ class TryOnRepositoryImpl @Inject constructor(
             .addFormDataPart("person_image", "person.jpg", personBytes.toRequestBody("image/jpeg".toMediaType()))
             .addFormDataPart("cloth_image", "cloth.jpg", clothBytes.toRequestBody("image/jpeg".toMediaType()))
             .addFormDataPart("cloth_type", clothType)
-            .addFormDataPart("model", "catv2ton")
+            .addFormDataPart("model", "catvton")
             .build()
 
         val httpRequest = Request.Builder()
@@ -213,8 +208,8 @@ class TryOnRepositoryImpl @Inject constructor(
 
         val resultUrl = "$spaceUrl/gradio_api/call/$endpoint/$eventId"
         var attempts = 0
-        while (attempts < 40) {
-            delay(2000)
+        while (attempts < 60) {
+            delay(3000) // Poll every 3s (total: 180s max)
             attempts++
             try {
                 val pollRequest = Request.Builder().url(resultUrl).build()
