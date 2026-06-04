@@ -36,19 +36,19 @@ class ResultViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = ResultState(
                 isLoading = true,
-                loadingMessage = "Trying AI generation for $designName..."
+                loadingMessage = "Uploading photos to CatVTON AI..."
             )
 
-            // Update loading message periodically
+            // Update loading message over time
             val progressJob = launch {
-                kotlinx.coroutines.delay(5000)
-                _state.value = _state.value.copy(loadingMessage = "Sending to AI server...")
                 kotlinx.coroutines.delay(8000)
-                _state.value = _state.value.copy(loadingMessage = "AI is generating your look...")
-                kotlinx.coroutines.delay(8000)
-                _state.value = _state.value.copy(loadingMessage = "Trying alternative AI provider...")
-                kotlinx.coroutines.delay(8000)
-                _state.value = _state.value.copy(loadingMessage = "Preparing preview locally...")
+                _state.value = _state.value.copy(loadingMessage = "CatVTON AI is generating your look...")
+                kotlinx.coroutines.delay(15000)
+                _state.value = _state.value.copy(loadingMessage = "Almost there, processing on GPU...")
+                kotlinx.coroutines.delay(20000)
+                _state.value = _state.value.copy(loadingMessage = "Trying IDM-VTON as backup...")
+                kotlinx.coroutines.delay(20000)
+                _state.value = _state.value.copy(loadingMessage = "Waiting for AI response...")
             }
 
             val request = TryOnRequest(
@@ -70,7 +70,7 @@ class ResultViewModel @Inject constructor(
                 },
                 onFailure = { e ->
                     progressJob.cancel()
-                    _state.value = ResultState(error = e.message ?: "Generation failed")
+                    _state.value = ResultState(error = e.message ?: "AI generation failed. Please try again.")
                 }
             )
         }

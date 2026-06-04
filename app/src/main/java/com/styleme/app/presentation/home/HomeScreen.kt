@@ -12,26 +12,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.styleme.app.data.local.LocalDataSource
-import androidx.compose.ui.platform.LocalContext
-import com.styleme.app.domain.usecase.GetApiTokenUseCase
-import com.styleme.app.domain.usecase.SaveApiTokenUseCase
-import kotlinx.coroutines.launch
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onStartTryOn: () -> Unit,
-    onGallery: () -> Unit,
-    viewModel: HomeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    onGallery: () -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    var showApiDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -50,21 +40,10 @@ fun HomeScreen(
         }
     ) { padding ->
         if (isLandscape) {
-            LandscapeHomeContent(padding, onStartTryOn, onGallery, state, onShowApiDialog = { showApiDialog = true })
+            LandscapeHomeContent(padding, onStartTryOn, onGallery)
         } else {
-            PortraitHomeContent(padding, onStartTryOn, onGallery, state, onShowApiDialog = { showApiDialog = true })
+            PortraitHomeContent(padding, onStartTryOn, onGallery)
         }
-    }
-
-    if (showApiDialog) {
-        ApiKeyDialog(
-            currentKey = state.apiToken,
-            onDismiss = { showApiDialog = false },
-            onSave = { key ->
-                viewModel.saveApiToken(key)
-                showApiDialog = false
-            }
-        )
     }
 }
 
@@ -72,9 +51,7 @@ fun HomeScreen(
 private fun PortraitHomeContent(
     padding: PaddingValues,
     onStartTryOn: () -> Unit,
-    onGallery: () -> Unit,
-    state: HomeState,
-    onShowApiDialog: () -> Unit
+    onGallery: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -100,7 +77,7 @@ private fun PortraitHomeContent(
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
-                    "Upload your photo and cloth, choose a design, and see yourself in the new outfit instantly!",
+                    "Upload your photo and cloth, choose a design, and see yourself in the new outfit — powered by CatVTON AI!",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -118,7 +95,7 @@ private fun PortraitHomeContent(
             }
         }
 
-        // API status card
+        // AI status card
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -136,23 +113,17 @@ private fun PortraitHomeContent(
                     tint = MaterialTheme.colorScheme.tertiary
                 )
                 Column(modifier = Modifier.weight(1f)) {
+                    Text("AI Powered — 100% Free", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "AI Mode Active",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        "Using fal.ai AI for production-quality try-on results",
+                        "CatVTON & IDM-VTON models on Hugging Face Spaces",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
-                TextButton(onClick = onShowApiDialog) {
-                    Text("Change Key")
-                }
             }
         }
 
-        // Feature cards row
+        // Feature cards
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -208,9 +179,7 @@ private fun PortraitHomeContent(
 private fun LandscapeHomeContent(
     padding: PaddingValues,
     onStartTryOn: () -> Unit,
-    onGallery: () -> Unit,
-    state: HomeState,
-    onShowApiDialog: () -> Unit
+    onGallery: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -226,7 +195,7 @@ private fun LandscapeHomeContent(
         ) {
             Text("Your Virtual Fitting Room", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Upload your photo and cloth, choose a design, and see yourself in the new outfit!",
+                "Upload your photo and cloth, choose a design, and see yourself in the new outfit — powered by CatVTON AI!",
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -245,14 +214,6 @@ private fun LandscapeHomeContent(
                 Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("My Gallery")
-            }
-            OutlinedButton(
-                onClick = onShowApiDialog,
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Icon(Icons.Outlined.Key, null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (state.apiToken.isNotBlank()) "Change API Key" else "Setup fal.ai API Key")
             }
         }
 
@@ -301,49 +262,4 @@ private fun FeatureCard(
             )
         }
     }
-}
-
-@Composable
-private fun ApiKeyDialog(
-    currentKey: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit
-) {
-    var apiKey by remember { mutableStateOf(currentKey) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("fal.ai API Key") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Get your FREE API key at fal.ai for production-quality AI try-on results.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text(
-                    "1. Go to https://fal.ai and sign up (free)\n2. Go to Dashboard > Keys\n3. Copy your API key and paste it below",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-                OutlinedTextField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it },
-                    label = { Text("API Key") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(apiKey) }) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
 }
