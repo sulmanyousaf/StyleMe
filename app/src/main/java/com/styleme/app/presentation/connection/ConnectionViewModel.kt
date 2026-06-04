@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.styleme.app.data.local.LocalDataSource
 import com.styleme.app.domain.repository.TryOnRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,8 +30,6 @@ class ConnectionViewModel @Inject constructor(
     private val _state = MutableStateFlow(ConnectionState())
     val state: StateFlow<ConnectionState> = _state.asStateFlow()
 
-    private var healthCheckJob: Job? = null
-
     init {
         loadSavedUrl()
     }
@@ -43,6 +39,7 @@ class ConnectionViewModel @Inject constructor(
             val url = localDataSource.getColabUrl()
             if (url.isNotBlank()) {
                 _state.value = _state.value.copy(savedUrl = url, inputUrl = url)
+                // Auto-validate saved URL on load (one-time check, no continuous ping)
                 validateUrl(url)
             }
         }
@@ -66,15 +63,23 @@ class ConnectionViewModel @Inject constructor(
     }
 
     fun skipToHfOnly() {
-        _state.value = _state.value.copy(useHfOnly = true, isConnected = true)
-        viewModelScope.launch {
-            localDataSource.saveColabUrl("")
+        _state.value = _state.value.copy(useHfOnly = true, isConnected = false)
+        viewModelScope.launch { localDataSource.saveColabUrl("") }
+    }
+
+    /** One-time ping to check server health. No continuous polling. */
+    fun checkStatus() {
+        val url = _state.value.inputUrl.trim().ifBlank { _state.value.savedUrl }
+        if (url.isBlank()) {
+            _state.value = _state.value.copy(isValid = false, validationMessage = "No URL to check")
+            return
         }
+        validateUrl(url)
     }
 
     private fun validateUrl(url: String) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isValidating = true, validationMessage = "Checking server...")
+            _state.value = _state.value.copy(isValidating = true, validationMessage = "Pinging server...")
 
             val result = tryOnRepository.checkServerHealth(url)
             if (result) {
@@ -82,56 +87,31 @@ class ConnectionViewModel @Inject constructor(
                     isValidating = false,
                     isValid = true,
                     isConnected = true,
-                    validationMessage = "Connected!",
-                    savedUrl = url
+                    validationMessage = "Server verified!",
+                    savedUrl = url,
+                    useHfOnly = false
                 )
                 localDataSource.saveColabUrl(url)
-                startHealthCheck(url)
             } else {
-                stopHealthCheck()
                 _state.value = _state.value.copy(
                     isValidating = false,
                     isValid = false,
                     isConnected = false,
-                    validationMessage = "Server not responding. Check the URL and try again."
+                    validationMessage = "Server not responding."
                 )
             }
         }
     }
 
-    fun startHealthCheck(url: String) {
-        healthCheckJob?.cancel()
-        healthCheckJob = viewModelScope.launch {
-            while (true) {
-                delay(30_000) // Check every 30 seconds
-                val alive = tryOnRepository.checkServerHealth(url)
-                if (!alive) {
-                    _state.value = _state.value.copy(
-                        isConnected = false,
-                        validationMessage = "Server disconnected!"
-                    )
-                    localDataSource.saveColabUrl("")
-                    break
-                }
-            }
-        }
-    }
-
-    fun stopHealthCheck() {
-        healthCheckJob?.cancel()
-        healthCheckJob = null
-    }
-
     fun disconnect() {
         viewModelScope.launch {
-            stopHealthCheck()
             localDataSource.saveColabUrl("")
             _state.value = ConnectionState()
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        healthCheckJob?.cancel()
+    fun resetForHome() {
+        // Reset validation state when returning to home
+        _state.value = _state.value.copy(isValid = null, validationMessage = "")
     }
 }

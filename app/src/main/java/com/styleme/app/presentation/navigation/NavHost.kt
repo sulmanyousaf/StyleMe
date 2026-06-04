@@ -31,7 +31,10 @@ fun StyleMeNavHost(
                     navController.navigate(Home) {
                         popUpTo(Connection) { inclusive = true }
                     }
-                }
+                },
+                onBack = if (navController.previousBackStackEntry != null) {
+                    { navController.popBackStack() }
+                } else null
             )
         }
 
@@ -39,11 +42,7 @@ fun StyleMeNavHost(
             HomeScreen(
                 onStartTryOn = { navController.navigate(PersonPhoto) },
                 onGallery = { navController.navigate(Gallery) },
-                onConnectionLost = {
-                    navController.navigate(Connection) {
-                        popUpTo(Home) { inclusive = true }
-                    }
-                }
+                onManageServer = { navController.navigate(Connection) }
             )
         }
 
@@ -91,27 +90,17 @@ fun StyleMeNavHost(
                 clothType = args.clothType,
                 onTryAgain = { navController.popBackStack(DesignSelection("MALE"), false) },
                 onGoHome = {
-                    navController.navigate(Home) {
-                        popUpTo(Home) { inclusive = true }
-                    }
+                    navController.navigate(Home) { popUpTo(Home) { inclusive = true } }
                 },
                 onBack = { navController.popBackStack() }
             )
         }
 
         composable<Gallery> {
-            GalleryScreen(
-                onBack = { navController.popBackStack() }
-            )
+            GalleryScreen(onBack = { navController.popBackStack() })
         }
     }
 }
 
-// Simple state holders for passing URIs between screens
-object PersonPhotoStore {
-    var uri: String = ""
-}
-
-object ClothPhotoStore {
-    var uri: String = ""
-}
+object PersonPhotoStore { var uri: String = "" }
+object ClothPhotoStore { var uri: String = "" }
