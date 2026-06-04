@@ -26,6 +26,7 @@ class LocalDataSource @Inject constructor(
         private val USER_EMAIL = stringPreferencesKey("user_email")
         private val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
         private val API_TOKEN = stringPreferencesKey("api_token")
+        private val COLAB_URL = stringPreferencesKey("colab_url")
         private val SAVED_RESULTS = stringPreferencesKey("saved_results_json")
     }
 
@@ -77,6 +78,20 @@ class LocalDataSource @Inject constructor(
             prefs[API_TOKEN] ?: ""
         }.collect { token = it }
         return token
+    }
+
+    suspend fun saveColabUrl(url: String) {
+        context.dataStore.edit { prefs ->
+            prefs[COLAB_URL] = url
+        }
+    }
+
+    suspend fun getColabUrl(): String {
+        var url = ""
+        context.dataStore.data.map { prefs ->
+            prefs[COLAB_URL] ?: ""
+        }.collect { url = it }
+        return url
     }
 
     suspend fun saveResults(results: List<TryOnResult>) {

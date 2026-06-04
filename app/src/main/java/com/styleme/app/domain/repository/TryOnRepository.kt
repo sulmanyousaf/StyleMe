@@ -11,4 +11,5 @@ interface TryOnRepository {
     suspend fun deleteResult(id: String)
     suspend fun saveApiToken(token: String)
     suspend fun getApiToken(): String
+    suspend fun checkServerHealth(url: String): Boolean
 }

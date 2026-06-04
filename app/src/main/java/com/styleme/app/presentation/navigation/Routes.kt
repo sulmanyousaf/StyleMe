@@ -2,6 +2,7 @@ package com.styleme.app.presentation.navigation
 
 import kotlinx.serialization.Serializable
 
+@Serializable object Connection
 @Serializable object Login
 @Serializable object Home
 @Serializable object PersonPhoto

@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.styleme.app.presentation.cloth_photo.ClothPhotoScreen
+import com.styleme.app.presentation.connection.ConnectionScreen
 import com.styleme.app.presentation.design_selection.DesignSelectionScreen
 import com.styleme.app.presentation.gallery.GalleryScreen
 import com.styleme.app.presentation.home.HomeScreen
@@ -24,10 +25,25 @@ fun StyleMeNavHost(
         startDestination = startDestination,
         modifier = modifier
     ) {
+        composable<Connection> {
+            ConnectionScreen(
+                onConnected = {
+                    navController.navigate(Home) {
+                        popUpTo(Connection) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable<Home> {
             HomeScreen(
                 onStartTryOn = { navController.navigate(PersonPhoto) },
-                onGallery = { navController.navigate(Gallery) }
+                onGallery = { navController.navigate(Gallery) },
+                onConnectionLost = {
+                    navController.navigate(Connection) {
+                        popUpTo(Home) { inclusive = true }
+                    }
+                }
             )
         }
 
