@@ -36,19 +36,19 @@ class ResultViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = ResultState(
                 isLoading = true,
-                loadingMessage = "Uploading photos to CatVTON AI..."
+                loadingMessage = "Uploading photos to CatV2TON AI..."
             )
 
             // Update loading message over time
             val progressJob = launch {
                 kotlinx.coroutines.delay(8000)
-                _state.value = _state.value.copy(loadingMessage = "CatVTON AI is generating your look...")
+                _state.value = _state.value.copy(loadingMessage = "CatV2TON AI is generating your look...")
                 kotlinx.coroutines.delay(15000)
                 _state.value = _state.value.copy(loadingMessage = "Almost there, processing on GPU...")
                 kotlinx.coroutines.delay(20000)
                 _state.value = _state.value.copy(loadingMessage = "Trying IDM-VTON as backup...")
                 kotlinx.coroutines.delay(20000)
-                _state.value = _state.value.copy(loadingMessage = "Waiting for AI response...")
+                _state.value = _state.value.copy(loadingMessage = "Trying CatVTON as final backup...")
             }
 
             val request = TryOnRequest(
