@@ -40,8 +40,8 @@ fun DesignSelectionScreen(
     Scaffold(
         topBar = {
             StyleMeTopBar(
-                title = "Choose Design",
-                subtitle = "Select your preferred clothing style",
+                title = "Choose Garment",
+                subtitle = "Select a clothing style from the list below",
                 onBack = onBack
             )
         }
@@ -61,7 +61,7 @@ fun DesignSelectionScreen(
                 FilterChip(
                     selected = state.gender == Gender.MALE,
                     onClick = { viewModel.selectGender(Gender.MALE) },
-                    label = { Text("Men's Collection") },
+                    label = { Text("Men's Collection (${state.designs.size})") },
                     leadingIcon = {
                         if (state.gender == Gender.MALE) Icon(Icons.Default.Check, null, Modifier.size(18.dp))
                     }
@@ -69,7 +69,7 @@ fun DesignSelectionScreen(
                 FilterChip(
                     selected = state.gender == Gender.FEMALE,
                     onClick = { viewModel.selectGender(Gender.FEMALE) },
-                    label = { Text("Women's Collection") },
+                    label = { Text("Women's Collection (${state.designs.size})") },
                     leadingIcon = {
                         if (state.gender == Gender.FEMALE) Icon(Icons.Default.Check, null, Modifier.size(18.dp))
                     }
@@ -105,7 +105,7 @@ fun DesignSelectionScreen(
                 ) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Generate Try-On", style = MaterialTheme.typography.titleMedium)
+                    Text("Generate Try-On with ${state.selectedDesign!!.name}", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -164,6 +164,25 @@ private fun DesignCard(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 maxLines = 2
             )
+            // Cloth type badge
+            SuggestionChip(
+                onClick = {},
+                label = {
+                    Text(
+                        text = when (design.clothType) {
+                            "upper" -> "Upper Body"
+                            "lower" -> "Lower Body"
+                            "overall" -> "Full Body"
+                            "inner" -> "Inner Wear"
+                            "outer" -> "Outer Wear"
+                            else -> design.clothType
+                        },
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                modifier = Modifier.height(28.dp),
+                shape = RoundedCornerShape(12.dp)
+            )
         }
     }
 }
@@ -171,16 +190,8 @@ private fun DesignCard(
 private fun getDesignIcon(iconName: String): ImageVector {
     return when (iconName) {
         "tune" -> Icons.Outlined.Tune
-        "shirt" -> Icons.Outlined.Checkroom
         "checkroom" -> Icons.Outlined.Checkroom
-        "dry_cleaning" -> Icons.Outlined.DryCleaning
-        "vest" -> Icons.Outlined.Bookmark
-        "card_travel" -> Icons.Outlined.CardTravel
-        "sports_tennis" -> Icons.Outlined.SportsTennis
         "auto_awesome" -> Icons.Outlined.AutoAwesome
-        "celebration" -> Icons.Outlined.Celebration
-        "diamond" -> Icons.Outlined.Star
-        "star" -> Icons.Outlined.Star
         else -> Icons.Outlined.Checkroom
     }
 }

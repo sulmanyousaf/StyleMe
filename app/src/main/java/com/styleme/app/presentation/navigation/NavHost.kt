@@ -56,7 +56,8 @@ fun StyleMeNavHost(
                             clothUri = ClothPhotoStore.uri,
                             designId = design.id,
                             designName = design.name,
-                            designDescription = design.description
+                            designDescription = design.description,
+                            clothType = design.clothType
                         )
                     )
                 },
@@ -71,6 +72,7 @@ fun StyleMeNavHost(
                 clothUri = args.clothUri,
                 designName = args.designName,
                 designDescription = args.designDescription,
+                clothType = args.clothType,
                 onTryAgain = { navController.popBackStack(DesignSelection("MALE"), false) },
                 onGoHome = {
                     navController.navigate(Home) {

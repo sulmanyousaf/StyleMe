@@ -49,24 +49,28 @@ class GetDesignsUseCase {
     operator fun invoke(gender: Gender): List<ClothDesign> {
         return when (gender) {
             Gender.MALE -> listOf(
-                ClothDesign("kurta", "Kurta", Gender.MALE, "tune", "Classic long kurta with straight cut"),
-                ClothDesign("kameez", "Kameez", Gender.MALE, "shirt", "Traditional kameez with collar"),
-                ClothDesign("tshirt", "T-Shirt", Gender.MALE, "checkroom", "Casual round-neck t-shirt"),
-                ClothDesign("shawal_kameez", "Shalwar Kameez", Gender.MALE, "dry_cleaning", "Complete shalwar kameez set"),
-                ClothDesign("waistcoat", "Waistcoat", Gender.MALE, "vest", "Formal waistcoat over kurta"),
-                ClothDesign("sherwani", "Sherwani", Gender.MALE, "card_travel", "Royal sherwani for special occasions"),
-                ClothDesign("polo", "Polo Shirt", Gender.MALE, "sports_tennis", "Smart casual polo shirt"),
-                ClothDesign("panjabi", "Panjabi", Gender.MALE, "auto_awesome", "Elegant panjabi design")
+                ClothDesign("kurta", "Kurta", Gender.MALE, "tune", "Classic long kurta with straight cut", "overall"),
+                ClothDesign("kameez", "Kameez", Gender.MALE, "checkroom", "Traditional kameez with collar", "upper"),
+                ClothDesign("tshirt", "T-Shirt", Gender.MALE, "checkroom", "Casual round-neck t-shirt", "upper"),
+                ClothDesign("shalwar_kameez", "Shalwar Kameez", Gender.MALE, "auto_awesome", "Complete shalwar kameez set", "overall"),
+                ClothDesign("waistcoat", "Waistcoat", Gender.MALE, "checkroom", "Formal waistcoat over kurta", "outer"),
+                ClothDesign("sherwani", "Sherwani", Gender.MALE, "auto_awesome", "Royal sherwani for special occasions", "overall"),
+                ClothDesign("polo", "Polo Shirt", Gender.MALE, "checkroom", "Smart casual polo shirt", "upper"),
+                ClothDesign("panjabi", "Panjabi", Gender.MALE, "auto_awesome", "Elegant panjabi design", "upper"),
+                ClothDesign("trousers", "Trousers", Gender.MALE, "auto_awesome", "Formal or casual trousers", "lower"),
+                ClothDesign("shalwar", "Shalwar", Gender.MALE, "auto_awesome", "Loose-fit shalwar pants", "lower")
             )
             Gender.FEMALE -> listOf(
-                ClothDesign("kurti", "Kurti", Gender.FEMALE, "checkroom", "Stylish short kurti"),
-                ClothDesign("saree", "Saree", Gender.FEMALE, "dry_cleaning", "Elegant saree drape"),
-                ClothDesign("lehenga", "Lehenga", Gender.FEMALE, "celebration", "Festive lehenga choli"),
-                ClothDesign("salwar_kameez", "Salwar Kameez", Gender.FEMALE, "auto_awesome", "Classic salwar kameez"),
-                ClothDesign("anarkali", "Anarkali", Gender.FEMALE, "card_travel", "Flowing anarkali suit"),
-                ClothDesign("gown", "Gown", Gender.FEMALE, "diamond", "Western-style evening gown"),
-                ClothDesign("shirt", "Shirt", Gender.FEMALE, "shirt", "Casual button-up shirt"),
-                ClothDesign("frocks", "Frock", Gender.FEMALE, "star", "Pretty frock design")
+                ClothDesign("kurti", "Kurti", Gender.FEMALE, "checkroom", "Stylish short kurti", "upper"),
+                ClothDesign("saree", "Saree", Gender.FEMALE, "auto_awesome", "Elegant saree drape", "overall"),
+                ClothDesign("lehenga", "Lehenga", Gender.FEMALE, "auto_awesome", "Festive lehenga choli", "overall"),
+                ClothDesign("salwar_kameez", "Salwar Kameez", Gender.FEMALE, "auto_awesome", "Classic salwar kameez", "overall"),
+                ClothDesign("anarkali", "Anarkali", Gender.FEMALE, "auto_awesome", "Flowing anarkali suit", "overall"),
+                ClothDesign("gown", "Gown", Gender.FEMALE, "auto_awesome", "Western-style evening gown", "overall"),
+                ClothDesign("shirt", "Shirt", Gender.FEMALE, "checkroom", "Casual button-up shirt", "upper"),
+                ClothDesign("frock", "Frock", Gender.FEMALE, "auto_awesome", "Pretty frock design", "overall"),
+                ClothDesign("palazzo", "Palazzo Pants", Gender.FEMALE, "auto_awesome", "Wide-leg palazzo pants", "lower"),
+                ClothDesign("shorts", "Shorts", Gender.FEMALE, "auto_awesome", "Casual summer shorts", "lower")
             )
         }
     }

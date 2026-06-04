@@ -31,7 +31,7 @@ class ResultViewModel @Inject constructor(
     private val _state = MutableStateFlow(ResultState())
     val state: StateFlow<ResultState> = _state.asStateFlow()
 
-    fun generate(personUri: String, clothUri: String, designName: String, designDescription: String) {
+    fun generate(personUri: String, clothUri: String, designName: String, designDescription: String, clothType: String) {
         viewModelScope.launch {
             _state.value = ResultState(isLoading = true)
             val request = TryOnRequest(
@@ -42,7 +42,8 @@ class ResultViewModel @Inject constructor(
                     name = designName,
                     gender = Gender.MALE,
                     iconName = "checkroom",
-                    description = designDescription
+                    description = designDescription,
+                    clothType = clothType
                 )
             )
             generateTryOnUseCase(request).fold(

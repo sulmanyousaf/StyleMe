@@ -29,6 +29,7 @@ fun ResultScreen(
     clothUri: String,
     designName: String,
     designDescription: String,
+    clothType: String,
     onTryAgain: () -> Unit,
     onGoHome: () -> Unit,
     onBack: () -> Unit,
@@ -39,7 +40,7 @@ fun ResultScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     LaunchedEffect(personUri, clothUri, designName) {
-        viewModel.generate(personUri, clothUri, designName, designDescription)
+        viewModel.generate(personUri, clothUri, designName, designDescription, clothType)
     }
 
     Scaffold(
@@ -61,7 +62,7 @@ fun ResultScreen(
             state.error != null -> {
                 ErrorContent(
                     message = state.error!!,
-                    onRetry = { viewModel.generate(personUri, clothUri, designName, designDescription) },
+                    onRetry = { viewModel.generate(personUri, clothUri, designName, designDescription, clothType) },
                     modifier = Modifier.padding(padding)
                 )
             }
