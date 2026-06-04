@@ -28,9 +28,9 @@ fun ConnectionScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    LaunchedEffect(state.isConnected) {
-        if (state.isConnected) {
-            kotlinx.coroutines.delay(800) // Brief "Connected!" display
+    LaunchedEffect(state.isConnected, state.useHfOnly) {
+        if (state.isConnected || state.useHfOnly) {
+            kotlinx.coroutines.delay(if (state.isConnected) 800 else 0)
             onConnected()
         }
     }
