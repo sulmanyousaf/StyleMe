@@ -7,17 +7,18 @@ import retrofit2.http.*
 
 interface TryOnApiService {
 
+    // Free Hugging Face Spaces API - IDM-VTON
     @Multipart
-    @POST("models/IDM-Research/IDM-VTON")
-    suspend fun generateTryOn(
-        @Header("Authorization") authToken: String,
+    @POST("gradio_api/call/tryon")
+    suspend fun generateTryOnHF(
         @Part personImage: MultipartBody.Part,
         @Part clothImage: MultipartBody.Part,
         @Part("design_description") designDescription: RequestBody
     ): ResponseBody
 
-    @POST("models/stabilityai/stable-diffusion-xl-base-1.0")
-    suspend fun generateWithSDXL(
+    // Replicate API fallback
+    @POST("v1/predictions")
+    suspend fun generateTryOnReplicate(
         @Header("Authorization") authToken: String,
         @Body request: Map<String, Any>
     ): ResponseBody

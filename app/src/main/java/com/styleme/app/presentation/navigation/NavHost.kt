@@ -6,12 +6,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.styleme.app.domain.model.Gender
 import com.styleme.app.presentation.cloth_photo.ClothPhotoScreen
 import com.styleme.app.presentation.design_selection.DesignSelectionScreen
 import com.styleme.app.presentation.gallery.GalleryScreen
 import com.styleme.app.presentation.home.HomeScreen
-import com.styleme.app.presentation.login.LoginScreen
 import com.styleme.app.presentation.person_photo.PersonPhotoScreen
 import com.styleme.app.presentation.result.ResultScreen
 
@@ -26,25 +24,10 @@ fun StyleMeNavHost(
         startDestination = startDestination,
         modifier = modifier
     ) {
-        composable<Login> {
-            LoginScreen(
-                onLoginSuccess = {
-                    navController.navigate(Home) {
-                        popUpTo(Login) { inclusive = true }
-                    }
-                }
-            )
-        }
-
         composable<Home> {
             HomeScreen(
                 onStartTryOn = { navController.navigate(PersonPhoto) },
-                onGallery = { navController.navigate(Gallery) },
-                onLogout = {
-                    navController.navigate(Login) {
-                        popUpTo(Home) { inclusive = true }
-                    }
-                }
+                onGallery = { navController.navigate(Gallery) }
             )
         }
 

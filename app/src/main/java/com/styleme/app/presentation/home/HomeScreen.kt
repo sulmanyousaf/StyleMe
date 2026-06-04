@@ -13,24 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onStartTryOn: () -> Unit,
-    onGallery: () -> Unit,
-    onLogout: () -> Unit,
-    viewModel: HomeViewModel = hiltViewModel()
+    onGallery: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    LaunchedEffect(state.isLoggedOut) {
-        if (state.isLoggedOut) onLogout()
-    }
 
     Scaffold(
         topBar = {
@@ -39,15 +30,10 @@ fun HomeScreen(
                     Column {
                         Text("StyleMe", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Hi, ${state.user?.name ?: "Guest"}!",
+                            "Your Virtual Fitting Room",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.logout() }) {
-                        Icon(Icons.Default.Logout, contentDescription = "Logout")
                     }
                 }
             )

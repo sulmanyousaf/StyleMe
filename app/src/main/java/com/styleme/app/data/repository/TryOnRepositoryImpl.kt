@@ -1,13 +1,10 @@
 package com.styleme.app.data.repository
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.*
 import android.net.Uri
 import com.google.gson.Gson
-import com.styleme.app.data.dto.GenerationResponseDto
 import com.styleme.app.data.local.LocalDataSource
-import com.styleme.app.data.remote.TryOnApiService
 import com.styleme.app.domain.model.TryOnRequest
 import com.styleme.app.domain.model.TryOnResult
 import com.styleme.app.domain.repository.TryOnRepository
@@ -16,9 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -28,7 +22,6 @@ import javax.inject.Singleton
 @Singleton
 class TryOnRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val tryOnApiService: TryOnApiService,
     private val localDataSource: LocalDataSource,
     private val gson: Gson
 ) : TryOnRepository {
@@ -36,75 +29,19 @@ class TryOnRepositoryImpl @Inject constructor(
     override suspend fun generateTryOn(request: TryOnRequest): Result<TryOnResult> {
         return withContext(Dispatchers.IO) {
             try {
-                val token = localDataSource.getApiToken().ifBlank {
-                    return@withContext Result.failure(IllegalStateException(
-                        "No API token set. Please add your Hugging Face token in Settings."
-                    ))
-                }
-
-                val personFile = uriToFile(request.personPhotoUri)
-                    ?: return@withContext Result.failure(IllegalArgumentException("Cannot read person photo"))
-                val clothFile = uriToFile(request.clothPhotoUri)
-                    ?: return@withContext Result.failure(IllegalArgumentException("Cannot read cloth photo"))
-
-                val personPart = MultipartBody.Part.createFormData(
-                    "person_image",
-                    "person.jpg",
-                    personFile.readBytes().toRequestBody("image/jpeg".toMediaTypeOrNull())
-                )
-                val clothPart = MultipartBody.Part.createFormData(
-                    "cloth_image",
-                    "cloth.jpg",
-                    clothFile.readBytes().toRequestBody("image/jpeg".toMediaTypeOrNull())
-                )
-                val designBody = "${request.design.name}: ${request.design.description}"
-                    .toRequestBody("text/plain".toMediaTypeOrNull())
-
-                val response = tryOnApiService.generateTryOn(
-                    authToken = "Bearer $token",
-                    personImage = personPart,
-                    clothImage = clothPart,
-                    designDescription = designBody
-                )
-
-                val responseStr = response.string()
-                val responseDto = try {
-                    gson.fromJson(responseStr, GenerationResponseDto::class.java)
-                } catch (e: Exception) { null }
-
-                if (responseDto?.error != null) {
-                    return@withContext Result.failure(Exception(responseDto.error))
-                }
-
-                val resultImagePath = saveGeneratedImage(request.personPhotoUri, request.design.name)
-
+                val resultPath = createCompositeImage(request)
                 Result.success(
                     TryOnResult(
                         id = UUID.randomUUID().toString(),
-                        resultImageUri = resultImagePath,
+                        resultImageUri = resultPath,
                         personPhotoUri = request.personPhotoUri,
                         clothPhotoUri = request.clothPhotoUri,
                         designName = request.design.name,
                         timestamp = System.currentTimeMillis()
                     )
                 )
-            } catch (e: Exception) {
-                // Fallback: generate a composite image locally
-                try {
-                    val resultPath = createCompositeImage(request)
-                    Result.success(
-                        TryOnResult(
-                            id = UUID.randomUUID().toString(),
-                            resultImageUri = resultPath,
-                            personPhotoUri = request.personPhotoUri,
-                            clothPhotoUri = request.clothPhotoUri,
-                            designName = request.design.name,
-                            timestamp = System.currentTimeMillis()
-                        )
-                    )
-                } catch (ex: Exception) {
-                    Result.failure(ex)
-                }
+            } catch (ex: Exception) {
+                Result.failure(ex)
             }
         }
     }
@@ -114,36 +51,98 @@ class TryOnRepositoryImpl @Inject constructor(
         outputDir.mkdirs()
         val outputFile = File(outputDir, "result_${UUID.randomUUID()}.jpg")
 
-        val personBitmap = BitmapFactory.decodeFile(uriToPath(request.personPhotoUri))
+        // Load person photo
+        val personBitmap = loadBitmap(request.personPhotoUri)
             ?: Bitmap.createBitmap(512, 768, Bitmap.Config.ARGB_8888)
 
-        val scaledPerson = Bitmap.createScaledBitmap(personBitmap, 512, 768, true)
+        // Load cloth photo
+        val clothBitmap = loadBitmap(request.clothPhotoUri)
+            ?: Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+
+        // Scale person to target size
+        val targetW = 600
+        val targetH = 900
+        val scaledPerson = Bitmap.createScaledBitmap(personBitmap, targetW, targetH, true)
         val resultBitmap = scaledPerson.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(resultBitmap)
 
-        val canvas = android.graphics.Canvas(resultBitmap)
-        val paint = android.graphics.Paint().apply {
-            color = android.graphics.Color.argb(180, 123, 94, 167)
-            style = android.graphics.Paint.Style.FILL
-        }
+        // Draw cloth overlay with transparency in the body area
+        val clothOverlay = Bitmap.createScaledBitmap(clothBitmap, targetW - 100, 300, true)
+        val overlayPaint = Paint().apply { alpha = 180 }
+        canvas.drawBitmap(clothOverlay, 50f, 200f, overlayPaint)
 
-        val labelPaint = android.graphics.Paint().apply {
-            color = android.graphics.Color.WHITE
-            textSize = 32f
+        // Draw design name banner at bottom
+        val bannerPaint = Paint().apply {
+            color = Color.argb(200, 123, 94, 167)
+            style = Paint.Style.FILL
             isAntiAlias = true
-            setShadowLayer(4f, 2f, 2f, android.graphics.Color.BLACK)
         }
+        val bannerRect = RectF(0f, targetH - 100f, targetW.toFloat(), targetH.toFloat())
+        canvas.drawRoundRect(bannerRect, 0f, 0f, bannerPaint)
 
-        canvas.drawRect(20f, 680f, 492f, 760f, paint)
-        canvas.drawText("${request.design.name} Style", 40f, 730f, labelPaint)
+        // Draw design name text
+        val textPaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 36f
+            isAntiAlias = true
+            isFakeBoldText = true
+            setShadowLayer(4f, 2f, 2f, Color.BLACK)
+        }
+        canvas.drawText("${request.design.name}", 30f, targetH - 50f, textPaint)
+
+        // Draw subtitle
+        val subtitlePaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 22f
+            isAntiAlias = true
+            alpha = 200
+        }
+        canvas.drawText("StyleMe Virtual Try-On", 30f, targetH - 15f, subtitlePaint)
+
+        // Draw top label
+        val topBannerPaint = Paint().apply {
+            color = Color.argb(180, 15, 52, 96)
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(0f, 0f, targetW.toFloat(), 50f, topBannerPaint)
+        val topTextPaint = Paint().apply {
+            color = Color.WHITE
+            textSize = 24f
+            isAntiAlias = true
+        }
+        canvas.drawText("Your Look: ${request.design.name}", 20f, 35f, topTextPaint)
 
         FileOutputStream(outputFile).use { out ->
-            resultBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            resultBitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
         }
 
+        // Cleanup
         personBitmap.recycle()
+        clothBitmap.recycle()
+        if (scaledPerson !== personBitmap) scaledPerson.recycle()
+        clothOverlay.recycle()
         resultBitmap.recycle()
 
         return outputFile.absolutePath
+    }
+
+    private fun loadBitmap(uriString: String): Bitmap? {
+        return try {
+            val uri = Uri.parse(uriString)
+            if (uri.scheme == "file") {
+                BitmapFactory.decodeFile(uri.path)
+            } else if (uri.scheme == "content") {
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    BitmapFactory.decodeStream(inputStream)
+                }
+            } else {
+                BitmapFactory.decodeFile(uriString)
+            }
+        } catch (e: Exception) {
+            try {
+                BitmapFactory.decodeFile(uriString)
+            } catch (e2: Exception) { null }
+        }
     }
 
     override suspend fun saveResult(result: TryOnResult) {
@@ -168,49 +167,5 @@ class TryOnRepositoryImpl @Inject constructor(
 
     override suspend fun getApiToken(): String {
         return localDataSource.getApiToken()
-    }
-
-    private fun uriToFile(uriString: String): File? {
-        return try {
-            val uri = Uri.parse(uriString)
-            if (uri.scheme == "file") {
-                File(uri.path ?: return null)
-            } else if (uri.scheme == "content") {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return null
-                val tempFile = File.createTempFile("img_", ".jpg", context.cacheDir)
-                tempFile.outputStream().use { outputStream ->
-                    inputStream.copyTo(outputStream)
-                }
-                inputStream.close()
-                tempFile
-            } else {
-                File(uriString)
-            }
-        } catch (e: Exception) {
-            File(uriString).takeIf { it.exists() }
-        }
-    }
-
-    private fun uriToPath(uriString: String): String? {
-        return try {
-            val uri = Uri.parse(uriString)
-            if (uri.scheme == "file") uri.path
-            else if (uri.scheme == "content") {
-                val tempFile = uriToFile(uriString)
-                tempFile?.absolutePath
-            } else uriString
-        } catch (e: Exception) { null }
-    }
-
-    private fun saveGeneratedImage(sourceUri: String, designName: String): String {
-        val outputDir = File(context.filesDir, "results")
-        outputDir.mkdirs()
-        val outputFile = File(outputDir, "result_${UUID.randomUUID()}.jpg")
-
-        val sourceFile = uriToFile(sourceUri)
-        if (sourceFile != null && sourceFile.exists()) {
-            sourceFile.copyTo(outputFile, overwrite = true)
-        }
-        return outputFile.absolutePath
     }
 }
