@@ -55,7 +55,7 @@ fun ResultScreen(
         when {
             state.isLoading -> {
                 LoadingContent(
-                    message = "Generating your look with $designName...",
+                    message = state.loadingMessage,
                     modifier = Modifier.padding(padding)
                 )
             }

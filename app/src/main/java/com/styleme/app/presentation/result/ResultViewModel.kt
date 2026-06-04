@@ -17,6 +17,7 @@ import javax.inject.Inject
 
 data class ResultState(
     val isLoading: Boolean = false,
+    val loadingMessage: String = "Preparing your look...",
     val result: TryOnResult? = null,
     val error: String? = null,
     val isSaved: Boolean = false
@@ -33,7 +34,23 @@ class ResultViewModel @Inject constructor(
 
     fun generate(personUri: String, clothUri: String, designName: String, designDescription: String, clothType: String) {
         viewModelScope.launch {
-            _state.value = ResultState(isLoading = true)
+            _state.value = ResultState(
+                isLoading = true,
+                loadingMessage = "Trying AI generation for $designName..."
+            )
+
+            // Update loading message periodically
+            val progressJob = launch {
+                kotlinx.coroutines.delay(5000)
+                _state.value = _state.value.copy(loadingMessage = "Sending to AI server...")
+                kotlinx.coroutines.delay(8000)
+                _state.value = _state.value.copy(loadingMessage = "AI is generating your look...")
+                kotlinx.coroutines.delay(8000)
+                _state.value = _state.value.copy(loadingMessage = "Trying alternative AI provider...")
+                kotlinx.coroutines.delay(8000)
+                _state.value = _state.value.copy(loadingMessage = "Preparing preview locally...")
+            }
+
             val request = TryOnRequest(
                 personPhotoUri = personUri,
                 clothPhotoUri = clothUri,
@@ -48,9 +65,11 @@ class ResultViewModel @Inject constructor(
             )
             generateTryOnUseCase(request).fold(
                 onSuccess = { result ->
+                    progressJob.cancel()
                     _state.value = ResultState(result = result)
                 },
                 onFailure = { e ->
+                    progressJob.cancel()
                     _state.value = ResultState(error = e.message ?: "Generation failed")
                 }
             )
