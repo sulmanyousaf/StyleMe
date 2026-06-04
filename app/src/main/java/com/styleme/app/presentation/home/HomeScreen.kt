@@ -122,9 +122,7 @@ private fun PortraitHomeContent(
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = if (state.apiToken.isNotBlank())
-                    MaterialTheme.colorScheme.tertiaryContainer
-                else MaterialTheme.colorScheme.errorContainer
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer
             )
         ) {
             Row(
@@ -133,25 +131,23 @@ private fun PortraitHomeContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
-                    if (state.apiToken.isNotBlank()) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                    Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = if (state.apiToken.isNotBlank()) MaterialTheme.colorScheme.tertiary
-                           else MaterialTheme.colorScheme.error
+                    tint = MaterialTheme.colorScheme.tertiary
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (state.apiToken.isNotBlank()) "AI Mode Active" else "Local Mode",
+                        "AI Mode Active",
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        if (state.apiToken.isNotBlank()) "Using fal.ai AI for production-quality results"
-                        else "Set fal.ai API key for best AI results (free signup)",
+                        "Using fal.ai AI for production-quality try-on results",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
                 TextButton(onClick = onShowApiDialog) {
-                    Text(if (state.apiToken.isNotBlank()) "Change" else "Setup")
+                    Text("Change Key")
                 }
             }
         }

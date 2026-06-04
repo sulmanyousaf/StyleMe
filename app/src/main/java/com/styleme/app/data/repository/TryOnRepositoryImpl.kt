@@ -38,12 +38,13 @@ class TryOnRepositoryImpl @Inject constructor(
 
     companion object {
         private const val FAL_API_URL = "https://queue.fal.run/fal-ai/cat-vton"
+        private const val DEFAULT_FAL_KEY = "be918ac5-01ae-4239-b6bc-f181bc2b0aca:33b5f05d9a9fb96f41a56c883c6149ae"
     }
 
     override suspend fun generateTryOn(request: TryOnRequest): Result<TryOnResult> {
         return withContext(Dispatchers.IO) {
             try {
-                val apiKey = localDataSource.getApiToken()
+                val apiKey = localDataSource.getApiToken().ifBlank { DEFAULT_FAL_KEY }
                 if (apiKey.isNotBlank()) {
                     tryFalApi(request, apiKey)
                 } else {
