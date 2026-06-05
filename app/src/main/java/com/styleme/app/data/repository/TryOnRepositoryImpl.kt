@@ -59,9 +59,14 @@ class TryOnRepositoryImpl @Inject constructor(
             val request = Request.Builder()
                 .url("$url/health")
                 .header("ngrok-skip-browser-warning", "true")
+                .header("User-Agent", "StyleMe-App/1.0")
                 .build()
             val response = quickClient.newCall(request).execute()
-            response.isSuccessful
+            if (!response.isSuccessful) return false
+            // Check if response is JSON (our server) not HTML (ngrok warning page)
+            val contentType = response.header("Content-Type") ?: ""
+            val body = response.body?.string() ?: ""
+            contentType.contains("json") || body.contains("\"status\"")
         } catch (e: Exception) {
             false
         }
@@ -116,6 +121,7 @@ class TryOnRepositoryImpl @Inject constructor(
             .url("$baseUrl/tryon")
             .post(requestBody)
             .header("ngrok-skip-browser-warning", "true")
+            .header("User-Agent", "StyleMe-App/1.0")
             .build()
 
         val response = apiClient.newCall(httpRequest).execute()
