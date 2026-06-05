@@ -49,8 +49,8 @@ class TryOnRepositoryImpl @Inject constructor(
         .build()
 
     private val quickClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     // ==================== Health Check ====================

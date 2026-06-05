@@ -50,14 +50,15 @@ class ConnectionViewModel @Inject constructor(
     }
 
     fun connect() {
-        val url = _state.value.inputUrl.trim()
+        var url = _state.value.inputUrl.trim()
         if (url.isBlank()) {
             _state.value = _state.value.copy(isValid = false, validationMessage = "Please enter a URL")
             return
         }
+        // Auto-add https:// if missing
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            _state.value = _state.value.copy(isValid = false, validationMessage = "URL must start with http:// or https://")
-            return
+            url = "https://$url"
+            _state.value = _state.value.copy(inputUrl = url)
         }
         validateUrl(url)
     }
