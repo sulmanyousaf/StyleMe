@@ -58,6 +58,7 @@ class TryOnRepositoryImpl @Inject constructor(
         return try {
             val request = Request.Builder()
                 .url("$url/health")
+                .header("ngrok-skip-browser-warning", "true")
                 .build()
             val response = quickClient.newCall(request).execute()
             response.isSuccessful
@@ -114,6 +115,7 @@ class TryOnRepositoryImpl @Inject constructor(
         val httpRequest = Request.Builder()
             .url("$baseUrl/tryon")
             .post(requestBody)
+            .header("ngrok-skip-browser-warning", "true")
             .build()
 
         val response = apiClient.newCall(httpRequest).execute()
